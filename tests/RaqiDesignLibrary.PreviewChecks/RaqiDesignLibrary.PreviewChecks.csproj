@@ -1,0 +1,24 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <UseWPF>true</UseWPF>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <PlatformTarget>x64</PlatformTarget>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="..\..\src\RaqiDesignLibrary.App\BrandedWebpPreview.cs" Link="BrandedWebpPreview.cs" /><None Include="..\..\src\RaqiDesignLibrary.App\ExportTemplate.webp" Link="ExportTemplate.webp" CopyToOutputDirectory="PreserveNewest" />
+    <ProjectReference Include="..\..\src\RaqiDesignLibrary.Core\RaqiDesignLibrary.Core.csproj" />
+    <Compile Include="..\..\src\RaqiDesignLibrary.App\CdrPreviewReader.cs" Link="CdrPreviewReader.cs" />
+    <Compile Include="..\..\src\RaqiDesignLibrary.App\HpglPreviewParser.cs" Link="HpglPreviewParser.cs" />
+    <Compile Include="..\..\src\RaqiDesignLibrary.App\DesignPngExporter.cs" Link="DesignPngExporter.cs" />
+    <Compile Include="..\..\src\RaqiDesignLibrary.App\DesignLibraryService.cs" Link="DesignLibraryService.cs" />
+    <Compile Include="..\..\src\RaqiDesignLibrary.App\BatchFolderExport.cs" Link="BatchFolderExport.cs" />
+    <Compile Include="..\..\src\RaqiDesignLibrary.App\PrimaryDesignFormats.cs" Link="PrimaryDesignFormats.cs" />
+    <Compile Include="..\..\src\RaqiDesignLibrary.App\VisualSuggestionCache.cs" Link="VisualSuggestionCache.cs" />
+    <Compile Include="..\..\src\RaqiDesignLibrary.App\ReferenceLibrary.cs" Link="ReferenceLibrary.cs" />
+    <Compile Include="..\..\src\RaqiDesignLibrary.App\FolderPageExport.cs" Link="FolderPageExport.cs" />
+    <Compile Include="..\..\src\RaqiDesignLibrary.App\CorelWorkerClient.cs" Link="CorelWorkerClient.cs" />
+  </ItemGroup>
+</Project>

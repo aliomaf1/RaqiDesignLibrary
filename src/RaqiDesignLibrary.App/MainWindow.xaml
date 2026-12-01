@@ -1,0 +1,163 @@
+<Window x:Class="RaqiDesignLibrary.App.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Raqi Design Library — مكتبة راقي للتصاميم"
+        Style="{StaticResource {x:Type Window}}"
+        Width="1440" Height="920" MinWidth="1000" MinHeight="640"
+        WindowStartupLocation="CenterScreen" FlowDirection="RightToLeft" Closing="Window_Closing">
+    <Grid Margin="26,22">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+            <RowDefinition Height="Auto" />
+        </Grid.RowDefinitions>
+
+        <Grid Margin="0,0,0,20">
+            <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
+            <StackPanel Orientation="Horizontal">
+                <Border Background="#142C40" CornerRadius="12" Width="50" Height="50" Margin="0,0,13,0">
+                    <TextBlock Text="ر" Foreground="#63D3CC" FontSize="33" FontWeight="Bold" HorizontalAlignment="Center" VerticalAlignment="Center" Margin="0,-5,0,0" />
+                </Border>
+                <StackPanel VerticalAlignment="Center">
+                    <TextBlock Text="مكتبة راقي للتصاميم" FontSize="23" FontWeight="SemiBold" />
+                    <TextBlock Text="RAQI DESIGN LIBRARY" FontSize="11" Foreground="{StaticResource Muted}" FlowDirection="LeftToRight" HorizontalAlignment="Right" Margin="0,3,0,0" />
+                </StackPanel>
+            </StackPanel>
+            <Border Grid.Column="1" Background="#E0F2EF" CornerRadius="14" Padding="14,7" VerticalAlignment="Center">
+                <StackPanel Orientation="Horizontal"><Button Content="مكتبة التصاميم والفرز" Click="OpenLibrary_Click" /><Button Content="فتح مجلد النتائج" Click="OpenBatchOutput_Click" Style="{StaticResource PrimaryButton}" /></StackPanel>
+            </Border>
+        </Grid>
+
+        <Border Grid.Row="1" Style="{StaticResource Card}" Margin="0,0,0,14">
+            <Grid>
+                <Grid.RowDefinitions><RowDefinition Height="Auto" /><RowDefinition Height="Auto" /><RowDefinition Height="Auto" /></Grid.RowDefinitions>
+                <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="16" /><ColumnDefinition Width="*" /></Grid.ColumnDefinitions>
+                <TextBlock Text="مجلد دفعة ملفات التصميم" FontWeight="SemiBold" Margin="0,0,0,8" />
+                <TextBlock Grid.Column="2" Text="مجلد الفهرس وحفظ التقدم" FontWeight="SemiBold" Margin="0,0,0,8" />
+                <DockPanel Grid.Row="1" LastChildFill="True">
+                    <Button x:Name="BrowseSourceButton" DockPanel.Dock="Left" Content="استعراض…" Click="BrowseSource_Click" Margin="8,0,0,0" />
+                    <TextBox x:Name="SourcePathBox" FlowDirection="LeftToRight" ToolTip="اختر مجلد دفعة محلية، حسب موقع الملفات" />
+                </DockPanel>
+                <DockPanel Grid.Row="1" Grid.Column="2" LastChildFill="True">
+                    <Button x:Name="BrowseIndexButton" DockPanel.Dock="Left" Content="استعراض…" Click="BrowseIndex_Click" Margin="8,0,0,0" />
+                    <TextBox x:Name="IndexPathBox" Text="C:\RaqiDesignLibrary" FlowDirection="LeftToRight" ToolTip="يُنشأ الفهرس فقط عند بدء الدفعة أو فتح قائمة الدفعات" />
+                </DockPanel>
+                <Grid Grid.Row="2" Grid.ColumnSpan="3" Margin="0,16,0,0">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="*" />
+                    </Grid.ColumnDefinitions>
+                    <StackPanel Grid.Column="0" Orientation="Horizontal">
+                        <Button x:Name="StartButton" Content="بدء دفعة جديدة" Style="{StaticResource PrimaryButton}" Click="Start_Click" />
+                        <Button x:Name="PauseButton" Content="إيقاف مؤقت" Click="Pause_Click" IsEnabled="False" />
+                        <Button x:Name="ResumeButton" Content="استكمال الدفعة" Click="Resume_Click" IsEnabled="False" />
+                    </StackPanel>
+                    <CheckBox Grid.Column="1" x:Name="IncludeSubdirectoriesCheck" Content="تضمين المجلدات الفرعية" IsChecked="True" VerticalAlignment="Center" Margin="18,0,18,0" />
+                    <TextBlock Grid.Column="2" x:Name="ActivityLabel" Text="اختر مجلدًا لبدء الفهرسة" Foreground="{StaticResource Muted}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" TextAlignment="Left" />
+                </Grid>
+            </Grid>
+        </Border>
+
+        <UniformGrid Grid.Row="2" Rows="1" Columns="4" Margin="0,0,0,14">
+            <Border Style="{StaticResource Card}" Margin="0,0,10,0" Padding="17,13"><StackPanel><TextBlock Text="ملفات الدفعة" Style="{StaticResource Caption}" /><TextBlock x:Name="TotalCountLabel" Text="0" FontSize="27" FontWeight="SemiBold" Margin="0,2,0,0" /><TextBlock x:Name="TypeCountLabel" Text="CDR: 0 · PLT: 0" FontSize="11" Foreground="{StaticResource Muted}" /></StackPanel></Border>
+            <Border Style="{StaticResource Card}" Margin="0,0,10,0" Padding="17,13"><StackPanel><TextBlock Text="اكتمل فحصها" Style="{StaticResource Caption}" /><TextBlock x:Name="CompletedCountLabel" Text="0" Foreground="{StaticResource Accent}" FontSize="27" FontWeight="SemiBold" Margin="0,2,0,0" /></StackPanel></Border>
+            <Border Style="{StaticResource Card}" Margin="0,0,10,0" Padding="17,13"><StackPanel><TextBlock Text="ملفات ضمن مجموعات تطابق" Style="{StaticResource Caption}" TextWrapping="Wrap" /><TextBlock x:Name="DuplicateCountLabel" Text="0" FontSize="27" FontWeight="SemiBold" Margin="0,2,0,0" /></StackPanel></Border>
+            <Border Style="{StaticResource Card}" Padding="17,13"><StackPanel><TextBlock Text="تحتاج مراجعة" Style="{StaticResource Caption}" /><TextBlock x:Name="ErrorCountLabel" Text="0" Foreground="#A65B23" FontSize="27" FontWeight="SemiBold" Margin="0,2,0,0" /><TextBlock x:Name="IgnoredCountLabel" Text="متجاهلة: 0 · احتياطية: 0" FontSize="11" Foreground="{StaticResource Muted}" TextWrapping="Wrap" /></StackPanel></Border>
+        </UniformGrid>
+
+        <Grid Grid.Row="3">
+            <Grid.ColumnDefinitions><ColumnDefinition Width="260" /><ColumnDefinition Width="14" /><ColumnDefinition Width="*" /></Grid.ColumnDefinitions>
+            <Border Style="{StaticResource Card}" Padding="16">
+                <Grid>
+                    <Grid.RowDefinitions><RowDefinition Height="Auto" /><RowDefinition Height="Auto" /><RowDefinition Height="Auto" /><RowDefinition Height="*" /><RowDefinition Height="Auto" /></Grid.RowDefinitions>
+                    <TextBlock Text="الدفعات المحفوظة" FontWeight="SemiBold" FontSize="15" />
+                    <TextBlock Grid.Row="1" Text="افتح دفعة لمراجعتها أو استكمالها." TextWrapping="Wrap" Style="{StaticResource Caption}" Margin="0,7,0,12" />
+                    <Button Grid.Row="2" x:Name="RefreshBatchesButton" Content="عرض الدفعات" Click="RefreshBatches_Click" Margin="0,0,0,10" />
+                    <ListBox Grid.Row="3" x:Name="BatchesList" SelectionChanged="BatchesList_SelectionChanged" MouseDoubleClick="BatchesList_MouseDoubleClick" BorderThickness="0" Background="Transparent" ScrollViewer.HorizontalScrollBarVisibility="Disabled">
+                        <ListBox.ItemTemplate>
+                            <DataTemplate>
+                                <Border Padding="7,10" BorderBrush="{StaticResource Line}" BorderThickness="0,0,0,1">
+                                    <StackPanel>
+                                        <TextBlock Text="{Binding Title}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
+                                        <TextBlock Text="{Binding CreatedText}" FontSize="11" Foreground="{StaticResource Muted}" Margin="0,4,0,0" />
+                                        <TextBlock Text="{Binding StatusText}" FontSize="11" Foreground="{StaticResource Accent}" Margin="0,4,0,0" />
+                                    </StackPanel>
+                                </Border>
+                            </DataTemplate>
+                        </ListBox.ItemTemplate>
+                    </ListBox>
+                    <Border Grid.Row="4" Background="#F2F7FA" CornerRadius="7" Padding="11" Margin="0,12,0,0"><TextBlock Text="الفهرس يحفظ التقدم بعد كل ملف. يمكن استكمال الدفعة بعد إغلاق البرنامج." TextWrapping="Wrap" Foreground="{StaticResource Muted}" FontSize="11" /></Border>
+                </Grid>
+            </Border>
+
+            <Border Grid.Column="2" Style="{StaticResource Card}" Padding="0">
+                <Grid>
+                    <Grid.RowDefinitions><RowDefinition Height="Auto" /><RowDefinition Height="*" /><RowDefinition Height="Auto" /><RowDefinition Height="Auto" /></Grid.RowDefinitions>
+                    <Grid Margin="17,14">
+                        <Grid.RowDefinitions><RowDefinition Height="Auto" /><RowDefinition Height="Auto" /></Grid.RowDefinitions>
+                        <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
+                        <StackPanel>
+                            <TextBlock x:Name="BatchTitleLabel" Text="ملفات المكتبة" FontSize="16" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
+                            <TextBlock x:Name="BatchSubtitleLabel" Text="ستظهر هنا ملفات CDR وPLT بعد بدء الدفعة." Style="{StaticResource Caption}" Margin="0,4,0,0" TextTrimming="CharacterEllipsis" />
+                        </StackPanel>
+                        <Button Grid.Column="1" x:Name="SortPreviewButton" Content="معاينة نتائج الفرز" Click="SortPreview_Click" Padding="12,7" Margin="10,0,0,0" IsEnabled="False" />
+                        <StackPanel Grid.Row="1" Grid.ColumnSpan="2" Orientation="Horizontal" VerticalAlignment="Center" Margin="0,12,0,0">
+                            <TextBlock Text="بحث" VerticalAlignment="Center" Margin="0,0,8,0" Foreground="{StaticResource Muted}" />
+                            <TextBox x:Name="SearchBox" Width="165" TextChanged="Filter_Changed" ToolTip="ابحث في الاسم أو المسار أو التجزئة" Margin="0,0,10,0" />
+                            <ComboBox x:Name="TypeFilterBox" Width="85" SelectedIndex="0" SelectionChanged="TypeFilter_SelectionChanged" VerticalContentAlignment="Center" Padding="7,5" Margin="0,0,12,0" ToolTip="نوع الملف">
+                                <ComboBoxItem Content="الكل" Tag="" />
+                                <ComboBoxItem Content="CDR" Tag="CDR" />
+                                <ComboBoxItem Content="PLT" Tag="PLT" />
+                            </ComboBox>
+                            <CheckBox x:Name="DuplicatesOnlyCheck" Content="المتطابق فقط" Checked="Filter_Changed" Unchecked="Filter_Changed" VerticalAlignment="Center" />
+                        </StackPanel>
+                    </Grid>
+                    <DataGrid Grid.Row="1" x:Name="FilesGrid" Background="White" RowBackground="White" AutoGenerateColumns="False" IsReadOnly="True" CanUserAddRows="False" CanUserDeleteRows="False" HeadersVisibility="Column" GridLinesVisibility="Horizontal" HorizontalGridLinesBrush="#EEF2F5" BorderThickness="0" RowHeight="42" SelectionMode="Single" SelectionUnit="FullRow" SelectionChanged="FilesGrid_SelectionChanged" AlternationCount="2" AlternatingRowBackground="#FAFCFD" EnableRowVirtualization="True" EnableColumnVirtualization="True" VirtualizingPanel.IsVirtualizing="True" VirtualizingPanel.VirtualizationMode="Recycling" ScrollViewer.CanContentScroll="True">
+                        <DataGrid.Columns>
+                            <DataGridTextColumn Header="اسم الملف" Binding="{Binding Name}" Width="1.3*" MinWidth="150" />
+                            <DataGridTextColumn Header="النوع" Binding="{Binding FileType}" Width="60" />
+                            <DataGridTextColumn Header="الحجم" Binding="{Binding SizeText}" Width="90" />
+                            <DataGridTextColumn Header="الحالة" Binding="{Binding StatusText}" Width="115" />
+                            <DataGridTextColumn Header="مجموعة التطابق" Binding="{Binding DuplicateGroupText}" Width="115" />
+                            <DataGridTextColumn Header="المسار داخل الدفعة" Binding="{Binding RelativePath}" Width="1.6*" MinWidth="180" />
+                        </DataGrid.Columns>
+                    </DataGrid>
+                    <Border Grid.Row="2" x:Name="EmptyState" Background="White" Padding="16" Visibility="Visible"><TextBlock x:Name="EmptyStateLabel" Text="اختر مجلد دفعة، ثم اضغط «بدء دفعة جديدة»." Foreground="{StaticResource Muted}" HorizontalAlignment="Center" TextWrapping="Wrap" /></Border>
+                    <Border Grid.Row="3" BorderBrush="{StaticResource Line}" BorderThickness="0,1,0,0" Background="#F8FAFC" Padding="14,10">
+                        <Grid>
+                            <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
+                            <StackPanel>
+                                <TextBlock x:Name="SelectedPathLabel" Text="حدد ملفًا لعرض مساره وتفاصيل الفحص." TextTrimming="CharacterEllipsis" Foreground="{StaticResource Muted}" FontSize="11" />
+                                <TextBlock x:Name="SelectedDetailLabel" TextWrapping="Wrap" Margin="0,5,0,0" FontSize="11" MaxHeight="65" />
+                                <TextBlock x:Name="SelectedHashLabel" FlowDirection="LeftToRight" HorizontalAlignment="Right" FontFamily="Consolas" FontSize="10" Foreground="{StaticResource Muted}" Margin="0,4,0,0" TextTrimming="CharacterEllipsis" />
+                            </StackPanel>
+                            <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center" Margin="12,0,0,0">
+                                <Button x:Name="PreviewDesignButton" Content="معاينة التصميم" Click="PreviewDesign_Click" IsEnabled="False" Padding="10,6" />
+                                <Button x:Name="RevealButton" Content="إظهار في المجلد" Click="Reveal_Click" IsEnabled="False" Padding="10,6" Margin="0" />
+                            </StackPanel>
+                        </Grid>
+                    </Border>
+                </Grid>
+            </Border>
+        </Grid>
+
+        <Grid Grid.Row="4" Margin="0,13,0,0">
+            <Grid.RowDefinitions><RowDefinition Height="Auto" /><RowDefinition Height="Auto" /></Grid.RowDefinitions>
+            <ProgressBar x:Name="WorkProgressBar" Height="5" Minimum="0" Maximum="100" Background="#DBE7EC" Foreground="{StaticResource Accent}" BorderThickness="0" />
+            <Grid Grid.Row="1" Margin="0,9,0,0">
+                <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
+                <TextBlock x:Name="StatusLabel" Text="جاهز" FontSize="11" Foreground="{StaticResource Muted}" TextTrimming="CharacterEllipsis" Margin="0,0,12,0" />
+                <StackPanel Grid.Column="1" Orientation="Horizontal" HorizontalAlignment="Left">
+                    <Button x:Name="BatchDetailsButton" Content="تفاصيل الدفعة" Click="BatchDetails_Click" Padding="8,2" FontSize="11" IsEnabled="False" />
+                    <TextBlock Text="التطابق حسب SHA-256 · الأصول تبقى في مكانها" VerticalAlignment="Center" FontSize="11" Foreground="{StaticResource Muted}" />
+                </StackPanel>
+            </Grid>
+        </Grid>
+    </Grid>
+</Window>
+
+
+

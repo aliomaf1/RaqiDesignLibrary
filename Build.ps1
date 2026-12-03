@@ -20,11 +20,11 @@ try {
         & $dotnetExe run --project tests/RaqiDesignLibrary.PreviewChecks -c Release --no-build --no-restore
         if ($LASTEXITCODE -ne 0) { throw 'Preview verification failed.' }
     }
-    & $dotnetExe publish src/RaqiDesignLibrary.App -c Release --no-build --no-restore --self-contained false -o artifacts/RaqiDesignLibrary-0.4.10
+    & $dotnetExe publish src/RaqiDesignLibrary.App -c Release --no-build --no-restore --self-contained false -o artifacts/RaqiDesignLibrary-0.4.15
     if ($LASTEXITCODE -ne 0) { throw 'Publish failed.' }
-    & $dotnetExe publish src/RaqiDesignLibrary.CorelWorker -c Release --no-restore --self-contained false -o artifacts/RaqiDesignLibrary-0.4.10/CorelWorker
+    & $dotnetExe publish src/RaqiDesignLibrary.CorelWorker -c Release --no-restore --self-contained false -o artifacts/RaqiDesignLibrary-0.4.15/CorelWorker
     if ($LASTEXITCODE -ne 0) { throw 'Worker publish failed.' }
-    Write-Output (Join-Path $projectRoot 'artifacts\RaqiDesignLibrary-0.4.10\RaqiDesignLibrary.exe')
+    Write-Output (Join-Path $projectRoot 'artifacts\RaqiDesignLibrary-0.4.15\RaqiDesignLibrary.exe')
 }
 finally { Pop-Location }
 

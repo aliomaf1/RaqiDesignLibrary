@@ -30,6 +30,9 @@ internal static class Program
                 throw new InvalidDataException("طلب معالجة CorelDRAW أكبر من الحد المسموح.");
             var request = JsonSerializer.Deserialize<CorelJobRequest>(File.ReadAllText(requestPath, Encoding.UTF8), JsonOptions)
                 ?? throw new InvalidDataException("طلب معالجة CorelDRAW فارغ.");
+            var jobDirectory = Path.GetDirectoryName(requestPath)!;
+            if (!string.Equals(Path.GetFullPath(request.WorkDirectory), jobDirectory, StringComparison.OrdinalIgnoreCase))
+                throw new InvalidDataException("يجب أن يطابق مجلد العمل مجلد طلب العامل.");
             ValidateRequest(request);
             if (!LocalPathPolicy.IsWithin(responsePath, request.WorkDirectory)
                 || string.Equals(responsePath, request.SourcePath, StringComparison.OrdinalIgnoreCase)

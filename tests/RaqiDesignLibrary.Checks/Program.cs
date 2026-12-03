@@ -45,7 +45,11 @@ var checks = new List<(string Name, Func<Task> Run)>
     ("concurrent catalog stores allocate distinct category numbers", CheckCatalogConcurrentNumbering),
     ("duplicate-content catalog import is idempotent across batches", CheckCatalogDuplicateImport),
     ("reparse directory is skipped and reparse root is rejected", CheckReparsePoints),
-    ("CDR and PLT whitelist, backup exclusion and existing batch upgrade", CheckMixedDesignFiles)
+    ("CDR and PLT whitelist, backup exclusion and existing batch upgrade", CheckMixedDesignFiles),
+    ("Ghostscript is chosen by numeric version, not by folder-name text", CheckGhostscriptOrdering),
+    ("work sweep removes only old job folders and spares live or foreign ones", CheckWorkSweep),
+    ("job folder deletion is confined to Work and never throws", CheckWorkDeletionConfinement),
+    ("application log writes locally and never throws", CheckAppLog)
 };
 var failures = 0;
 foreach (var (name, run) in checks)
@@ -510,6 +514,92 @@ async Task<(DesignCatalogStore Store, BatchSnapshot Snapshot, string Data)> Cata
     var source = Path.Combine(root, "source");
     Directory.CreateDirectory(source);
     return (source, Path.Combine(root, "index"));
+}
+
+Task CheckGhostscriptOrdering()
+{
+    var root = Path.Combine(checkRoot, "gs-" + Guid.NewGuid().ToString("N"));
+    foreach (var name in new[] { "gs9.56.1", "gs10.03.0", "gs10.05.1", "gs10.08.0", "gsnotes" })
+    {
+        var bin = Path.Combine(root, name, "bin");
+        Directory.CreateDirectory(bin);
+        File.WriteAllText(Path.Combine(bin, "gswin64c.exe"), "x");
+    }
+    Directory.CreateDirectory(Path.Combine(root, "gs11.0.0", "bin")); // no executable: must be ignored
+    var newest = GhostscriptLocator.FindNewest(root);
+    Require(newest is not null && newest.Version == new Version(10, 8, 0) && newest.Executable.Contains("gs10.08.0"),
+        "The newest numeric Ghostscript version was not selected.");
+    Require(string.CompareOrdinal("gs9.56.1", "gs10.08.0") > 0, "Self-check: text order would have preferred the old gs9.x folder.");
+    Require(GhostscriptLocator.ParseFolderVersion("gs10.03.1") == new Version(10, 3, 1), "Leading zeros must parse numerically.");
+    Require(GhostscriptLocator.ParseFolderVersion("gs10") == new Version(10, 0), "A single-number folder must parse.");
+    Require(GhostscriptLocator.ParseFolderVersion("gsview") is null && GhostscriptLocator.ParseFolderVersion("other") is null,
+        "Non-version folders must not parse.");
+    Require(GhostscriptLocator.IsBelowRecommended(new Version(10, 5, 1)) && GhostscriptLocator.IsBelowRecommended(null)
+        && !GhostscriptLocator.IsBelowRecommended(GhostscriptLocator.RecommendedMinimum), "Minimum-version check is wrong.");
+    Require(GhostscriptLocator.FindNewest(Path.Combine(root, "missing")) is null, "A missing root must return null.");
+    return Task.CompletedTask;
+}
+
+Task CheckWorkSweep()
+{
+    var work = Path.Combine(checkRoot, "sweep-" + Guid.NewGuid().ToString("N"), "Work");
+    string Make(string name, TimeSpan age, string? proof = null)
+    {
+        var folder = Path.Combine(work, name);
+        Directory.CreateDirectory(folder);
+        File.WriteAllText(Path.Combine(folder, "request.json"), "{}");
+        if (proof is not null) File.WriteAllText(Path.Combine(folder, WorkMaintenance.ProofFileName), proof);
+        Directory.SetLastWriteTimeUtc(folder, DateTime.UtcNow - age);
+        return folder;
+    }
+    var old = Make(Guid.NewGuid().ToString("N"), TimeSpan.FromDays(10));
+    var fresh = Make(Guid.NewGuid().ToString("N"), TimeSpan.FromHours(1));
+    var foreign = Make("my-own-folder", TimeSpan.FromDays(30));
+    var alive = Make(Guid.NewGuid().ToString("N"), TimeSpan.FromDays(30),
+        JsonSerializer.Serialize(new { OwnedProcessId = 0, ProcessStartUtcTicks = 0L, WorkerProcessId = Environment.ProcessId, CanTerminate = true }));
+    var corrupt = Make(Guid.NewGuid().ToString("N"), TimeSpan.FromDays(10), "{ not json");
+    var removed = WorkMaintenance.Sweep(work, TimeSpan.FromDays(7));
+    Require(removed == 2, $"Expected 2 removed folders but removed {removed}.");
+    Require(!Directory.Exists(old) && !Directory.Exists(corrupt), "Old job folders were not removed.");
+    Require(Directory.Exists(fresh), "A recent job folder must be kept for the review windows.");
+    Require(Directory.Exists(foreign), "A folder that is not a job id must never be touched.");
+    Require(Directory.Exists(alive), "A folder whose worker is still running must be kept.");
+    Require(WorkMaintenance.Sweep(Path.Combine(work, "missing"), TimeSpan.FromDays(7)) == 0, "A missing Work folder must be a no-op.");
+    return Task.CompletedTask;
+}
+
+Task CheckWorkDeletionConfinement()
+{
+    var data = Path.Combine(checkRoot, "confine-" + Guid.NewGuid().ToString("N"));
+    var job = Path.Combine(data, "Work", Guid.NewGuid().ToString("N"));
+    var outside = Path.Combine(data, "Catalog");
+    var named = Path.Combine(data, "Work", "not-a-job-id");
+    foreach (var folder in new[] { job, outside, named }) Directory.CreateDirectory(folder);
+    File.WriteAllText(Path.Combine(job, "x.png"), "x");
+    Require(!WorkMaintenance.TryDeleteWorkDirectory(data, outside) && Directory.Exists(outside), "A folder outside Work must be refused.");
+    Require(!WorkMaintenance.TryDeleteWorkDirectory(data, named) && Directory.Exists(named), "A non-job folder name must be refused.");
+    Require(!WorkMaintenance.TryDeleteWorkDirectory(data, Path.Combine(data, "Work")) && Directory.Exists(Path.Combine(data, "Work")),
+        "The Work root itself must be refused.");
+    Require(WorkMaintenance.TryDeleteWorkDirectory(data, job) && !Directory.Exists(job), "A job folder inside Work must be removed.");
+    Require(!WorkMaintenance.TryDeleteWorkDirectory(data, job), "Deleting a missing folder must return false without throwing.");
+    return Task.CompletedTask;
+}
+
+Task CheckAppLog()
+{
+    var logs = Path.Combine(checkRoot, "logs-" + Guid.NewGuid().ToString("N"));
+    AppLog.UseDirectory(logs);
+    AppLog.Info("first\nsecond");
+    AppLog.Warn("with exception", new InvalidOperationException("boom"));
+    var file = Directory.GetFiles(logs, "raqi-*.log").Single();
+    var text = File.ReadAllText(file);
+    Require(text.Contains("[INFO] first second") && text.Contains("[WARN] with exception") && text.Contains("boom"),
+        "The log did not contain the expected entries.");
+    var blocker = Path.Combine(checkRoot, "log-blocker-" + Guid.NewGuid().ToString("N"));
+    File.WriteAllText(blocker, "a file where a directory is needed");
+    AppLog.UseDirectory(Path.Combine(blocker, "sub"));
+    AppLog.Error("must not throw"); // logging failure may never reach the caller
+    return Task.CompletedTask;
 }
 
 static void Require(bool condition, string message)

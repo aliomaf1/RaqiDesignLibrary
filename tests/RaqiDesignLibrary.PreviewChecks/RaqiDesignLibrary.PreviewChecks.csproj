@@ -20,5 +20,6 @@
     <Compile Include="..\..\src\RaqiDesignLibrary.App\ReferenceLibrary.cs" Link="ReferenceLibrary.cs" />
     <Compile Include="..\..\src\RaqiDesignLibrary.App\FolderPageExport.cs" Link="FolderPageExport.cs" />
     <Compile Include="..\..\src\RaqiDesignLibrary.App\CorelWorkerClient.cs" Link="CorelWorkerClient.cs" />
+    <Compile Include="..\..\src\RaqiDesignLibrary.App\ProcessJob.cs" Link="ProcessJob.cs" />
   </ItemGroup>
 </Project>
